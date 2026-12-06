@@ -74,7 +74,9 @@ export async function discoverChannel(provider: PiProvider, fetcher: typeof fetc
         size += result.value.byteLength; if (size > 1_048_576) { stage = "response body validation (1 MiB limit)"; throw new Error("body limit exceeded"); }
         chunks.push(result.value);
       }
-    } finally { void reader.cancel().catch(() => {}); }
+    } finally {
+      if (controller.signal.aborted) void reader.cancel().catch(() => {});
+    }
     stage = "models JSON validation";
     const value: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (!isRecord(value) || !Array.isArray(value.data)) throw new Error("invalid models response");
