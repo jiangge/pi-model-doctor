@@ -1558,7 +1558,7 @@ test("preserves user-owned fields after managed metadata snapshot changes", () =
 test("cache writes atomically, stores policy schema, and falls back to valid cached data", async () => {
   const root = await mkdtemp(join(tmpdir(), "pi-model-doctor-cache-"));
   const cache = new CacheStore(paths(root));
-  await cache.writeModels(catalog());
+  await cache.writeModels(catalog(), { source: "https://models.dev/api.json" });
   const loaded = await cache.readModels<ModelsDevCatalog>();
   assert.equal(Object.keys(loaded?.data.providers ?? {}).length, 1);
   await cache.writePolicyCatalog(defaultPolicyCatalog(new Date("2026-08-01T00:00:00.000Z")));
