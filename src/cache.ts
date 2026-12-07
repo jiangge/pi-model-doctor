@@ -145,7 +145,17 @@ async function withCacheLock<T>(directory: string, operation: () => Promise<T>):
       if (error instanceof Error && "code" in error && (error as NodeJS.ErrnoException).code === "EEXIST") {
         try {
           const lockStat = await lstat(lockPath);
-          if (Date.now() - lockStat.mtimeMs > CACHE_LOCK_STALE_MS) await unlink(lockPath);
+          if (Date.now() - lockStat.mtimeMs > CACHE_LOCK_STALE_MS) {
+            const owner = (await readFile(lockPath, "utf8")).trim();
+            let alive = false;
+            const pid = Number(owner);
+            if (Number.isInteger(pid) && pid > 0) {
+              try { process.kill(pid, 0); alive = true; } catch { alive = false; }
+            }
+            // Only reclaim locks whose recorded owner is no longer alive.
+            // This avoids deleting a live writer's lock during a delayed heartbeat.
+            if (!alive) await unlink(lockPath);
+          }
         } catch { /* another writer may have released it */ }
         if (Date.now() - started >= CACHE_LOCK_TIMEOUT_MS) throw new DoctorError(`Timed out waiting for cache write lock ${lockPath}`, "write-error");
         await new Promise((resolve) => setTimeout(resolve, 25 + Math.floor(Math.random() * 50)));
