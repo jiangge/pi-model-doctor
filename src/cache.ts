@@ -82,7 +82,7 @@ export class CacheStore {
     return this.read<T>(this.paths.modelsCachePath);
   }
 
-  async writeModels<T>(data: T, headers?: { etag?: string; lastModified?: string }): Promise<void> {
+  async writeModels<T>(data: T, headers?: { etag?: string; lastModified?: string; source?: string }): Promise<void> {
     return this.write(this.paths.modelsCachePath, data, headers);
   }
 
