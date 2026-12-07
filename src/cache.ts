@@ -32,6 +32,7 @@ export class CacheStore {
         || !Number.isFinite(Date.parse(parsed.fetchedAt))
         || parsed.etag !== undefined && !isSafeCacheHeader(parsed.etag)
         || parsed.lastModified !== undefined && !isSafeCacheHeader(parsed.lastModified)
+        || parsed.source !== undefined && (typeof parsed.source !== "string" || !isSafeProviderApiUrl(parsed.source, isSensitiveCacheField))
         || !("data" in parsed)
         || hasSensitiveCacheKey(parsed.data)
       ) {
@@ -43,7 +44,7 @@ export class CacheStore {
     }
   }
 
-  async write<T>(path: string, data: T, headers?: { etag?: string; lastModified?: string }): Promise<void> {
+  async write<T>(path: string, data: T, headers?: { etag?: string; lastModified?: string; source?: string }): Promise<void> {
     if (hasSensitiveCacheKey(data)) throw new DoctorError(`Refusing to cache sensitive fields in ${path}`, "invalid-config");
     try {
       await mkdir(this.paths.doctorDir, { recursive: true, mode: 0o700 });
@@ -60,6 +61,7 @@ export class CacheStore {
       fetchedAt: this.now().toISOString(),
       ...(headers?.etag ? { etag: headers.etag } : {}),
       ...(headers?.lastModified ? { lastModified: headers.lastModified } : {}),
+      ...(headers?.source ? { source: headers.source } : {}),
       data,
     };
     let serialized: string;

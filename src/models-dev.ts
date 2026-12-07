@@ -63,7 +63,7 @@ export class ModelsDevClient {
       return this.memory;
     }
     const cached = await this.cache.readModels<ModelsDevCatalog>();
-    const validCached = cached && isCatalog(cached.data) ? cached : undefined;
+    const validCached = cached && cached.source === this.endpoint && isCatalog(cached.data) ? cached : undefined;
     if (validCached && !options.force && !options.refresh && isCacheFresh(validCached.fetchedAt, this.now(), this.cacheTtlMs)) {
       return this.remember({ catalog: validCached.data, source: "cache", stale: false }, true);
     }
@@ -137,7 +137,7 @@ export class ModelsDevClient {
       etag: responseEtag ?? previous?.etag,
       lastModified: responseLastModified ?? previous?.lastModified,
     };
-    await this.cache.writeModels(catalog, headers);
+    await this.cache.writeModels(catalog, { ...headers, source: this.endpoint });
     const providerSummaries: ProviderCacheData["providers"] = Object.fromEntries(Object.entries(catalog.providers).map(([id, provider]) => {
         const adapter = resolveProviderAdapter(provider);
         const capabilities = Object.values(provider.models).reduce((result, model) => {

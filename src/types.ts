@@ -594,6 +594,7 @@ export interface StoredCache<T> {
   fetchedAt: string;
   etag?: string;
   lastModified?: string;
+  source?: string;
   data: T;
 }
 
