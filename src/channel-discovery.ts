@@ -43,8 +43,16 @@ export async function discoverChannel(provider: PiProvider, fetcher: typeof fetc
     const endpoint = modelsEndpoint(provider.baseUrl);
     const host = new URL(endpoint).hostname.replace(/^\[|\]$/g, "");
     if (!isLoopbackHost(host) && fetcher === fetch) {
-      const addresses = await Promise.race([lookup(host, { all: true }), timeout]);
-      if (addresses.some(({ address }) => isPrivateHost(address))) throw new Error("unsafe endpoint");
+      const first = await Promise.race([lookup(host, { all: true }), timeout]);
+      if (first.some(({ address }) => isPrivateHost(address))) throw new Error("unsafe endpoint");
+      // Resolve immediately before connecting as well. If DNS changes between
+      // the preflight and fetch, reject instead of allowing a rebinding target.
+      const second = await Promise.race([lookup(host, { all: true }), timeout]);
+      if (second.some(({ address }) => isPrivateHost(address))) throw new Error("unsafe endpoint");
+      const addresses = new Set(first.map(({ address }) => address));
+      if (second.length !== addresses.size || second.some(({ address }) => !addresses.has(address))) {
+        throw new Error("endpoint DNS resolution changed during preflight");
+      }
     }
     stage = "credential/header resolution";
     const headers = new Headers();
