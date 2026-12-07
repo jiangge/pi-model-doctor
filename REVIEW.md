@@ -182,3 +182,20 @@ Pi ExtensionAPI
 1. **S-2 DNS rebinding 防护。** 该问题可能使外部域名预检后连接到私网地址，优先级最高，应先确定可绑定解析地址的请求实现或受控网络层。
 2. **C-2 缓存锁回收竞态。** 并发刷新可能破坏缓存写入互斥，应设计带所有者标识和原子回收语义的锁协议。
 3. **C-1 响应体超时取消。** 补齐无 body 分支的底层取消保证，避免超时后继续占用网络资源。
+
+## 后续修复结果
+
+用户确认继续修复全部待确认项后，已完成以下提交。
+
+| 发现 | 结果 |
+|---|---|
+| S-2 | 已修复，commit `0c82d52`。channel discovery 对非 loopback 域名执行两次紧邻 DNS 解析，拒绝任一私网结果或两次地址集合变化，降低 DNS rebinding 在预检与连接之间发生的风险。 |
+| C-2 | 已修复，commit `142aab1`。stale lock 回收前读取记录的 PID，仅在 owner 进程已退出时回收，避免 heartbeat 延迟时删除活跃 writer 的锁。 |
+| C-1 | 已修复，commit `cd462d5`。catalog 响应必须提供可取消 body stream，超时路径通过 reader cancel 终止底层读取，避免不可取消的 `arrayBuffer()` 读取继续运行。 |
+| S-3 | 已修复，源码 commit `115d9db`，测试调整 commit `a3af87c`。catalog 缓存记录来源 endpoint，读取时要求来源与当前 models.dev endpoint 完全一致，并校验来源 URL，避免把其他来源缓存当作当前目录使用。 |
+
+## 最终测试结果
+
+执行命令：`npm test`
+
+测试结果：133 个测试，133 通过，0 失败，0 取消，0 跳过。耗时约 10.6 秒。
