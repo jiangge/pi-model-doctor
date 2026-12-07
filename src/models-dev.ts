@@ -371,11 +371,7 @@ async function readResponseText(response: Response, maxBytes: number, timeoutMs:
   let timer: ReturnType<typeof setTimeout> | undefined;
   const readBody = async (): Promise<string> => {
     activeReader = response.body?.getReader();
-    if (!activeReader) {
-      const body = await response.arrayBuffer();
-      if (body.byteLength > maxBytes) throw new ModelsDevError(`models.dev response exceeded the ${maxBytes}-byte safety limit`, "invalid-catalog");
-      return new TextDecoder().decode(body);
-    }
+    if (!activeReader) throw new ModelsDevError("models.dev response has no cancellable body stream", "network-unavailable");
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {
